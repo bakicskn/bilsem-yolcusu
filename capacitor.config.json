@@ -1,0 +1,6 @@
+{
+  "appId": "tr.bilsemyolcusu.app",
+  "appName": "Bilsem Yolcusu",
+  "webDir": "www",
+  "android": { "allowMixedContent": false }
+}
