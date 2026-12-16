@@ -1,0 +1,51 @@
+name: APK derle
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Bagimliliklar
+        run: npm install --no-audit --no-fund
+      - name: Yazi tipleri
+        run: |
+          mkdir -p www/fonts
+          cp node_modules/@fontsource/fredoka/files/fredoka-latin-{,ext-}{500,600,700}-normal.woff2 www/fonts/
+          cp node_modules/@fontsource/nunito/files/nunito-latin-{,ext-}{500,700,800}-normal.woff2 www/fonts/
+      - name: Android projesi
+        run: npx cap add android
+      - name: Simge
+        run: |
+          R=android/app/src/main/res
+          cp icon/ic_launcher_star.xml $R/drawable/ic_launcher_star.xml
+          cp icon/ic_launcher_adaptive.xml $R/mipmap-anydpi-v26/ic_launcher.xml
+          cp icon/ic_launcher_adaptive.xml $R/mipmap-anydpi-v26/ic_launcher_round.xml
+          sed -i 's/#FFFFFF/#3D5AFE/' $R/values/ic_launcher_background.xml
+      - run: npx cap sync android
+      - name: APK derle
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bilsem-yolcusu-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+      - name: Surum yayinla
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk Bilsem-Yolcusu.apk
+          gh release create "apk-${{ github.run_number }}" Bilsem-Yolcusu.apk --title "Bilsem Yolcusu APK ${{ github.run_number }}" --notes "Tablete kurulacak APK dosyasi" --latest
