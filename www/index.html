@@ -93,6 +93,7 @@ button:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 .fb{display:flex;align-items:center;gap:14px;justify-content:space-between;flex-wrap:wrap;min-height:56px}
 .fb b{font:600 1.4rem var(--display)}
 .fb.ok b{color:var(--ok)}.fb.bad b{color:var(--bad)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:max(16px,env(safe-area-inset-bottom,0px));max-width:min(560px,92vw);background:var(--fg);color:var(--bg);padding:14px 18px;border-radius:16px;font-weight:700;z-index:20}
 /* result + parent */
 .center{text-align:center;align-items:center}
 .stars{display:flex;gap:8px;justify-content:center}
@@ -174,6 +175,7 @@ button:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
     </div>
   </section>
 </div>
+<div id="toast" class="toast" role="status" hidden></div>
 
 <script>
 (function(){
@@ -337,7 +339,18 @@ function start(m){
   $('#dots').innerHTML=qs.map(()=>'<i></i>').join('');
   show('quiz');showQ();
 }
-function say(t){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='tr-TR';u.rate=.9;speechSynthesis.speak(u)}catch(e){}}
+const TTS=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.TextToSpeech;
+let toastT=0,ttsChecked=false;
+function toast(m){const e=$('#toast');e.textContent=m;e.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{e.hidden=true},8000)}
+const NOVOICE='Sesli okuma çalışmadı. Tablette Ayarlar > Genel yönetim > Metin okuma bölümünden Google ses motorunu ve Türkçe sesi yükleyin.';
+function say(t){
+  if(TTS){
+    if(!ttsChecked){ttsChecked=true;TTS.isLanguageSupported({lang:'tr-TR'}).then(r=>{if(!r||!r.supported)toast(NOVOICE)}).catch(()=>{})}
+    TTS.speak({text:t,lang:'tr-TR',rate:.9}).catch(()=>toast(NOVOICE));
+    return;
+  }
+  try{if(!window.speechSynthesis)throw 0;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='tr-TR';u.rate=.9;speechSynthesis.speak(u)}catch(e){toast(NOVOICE)}
+}
 function beep(ok){try{const A=window.AudioContext||window.webkitAudioContext,a=new A(),o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);o.type='sine';
   const t=a.currentTime;o.frequency.setValueAtTime(ok?660:260,t);if(ok)o.frequency.setValueAtTime(880,t+.12);g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+.3);o.start(t);o.stop(t+.3)}catch(e){}}
 function dots(){[...$('#dots').children].forEach((d,i)=>{d.className=i<ses.res.length?(ses.res[i]?'ok':'bad'):i===ses.i?'cur':''})}
@@ -407,7 +420,7 @@ document.addEventListener('click',ev=>{
 $('#mixBtn').onclick=()=>start('mix');
 $('#againBtn').onclick=()=>start(mode);
 $('#homeBtn').onclick=renderHome;
-$('#backBtn').onclick=()=>{tok++;clearTimeout(timer);try{speechSynthesis.cancel()}catch(e){}renderHome()};
+$('#backBtn').onclick=()=>{tok++;clearTimeout(timer);try{if(TTS)TTS.stop();else speechSynthesis.cancel()}catch(e){}renderHome()};
 $('#readBtn').onclick=()=>{if(ses){const q=ses.qs[ses.i].q;say(q.memorize&&!document.querySelector('#opts .opt')?'Şekillere dikkatle bak ve aklında tut.':q.say)}};
 $('#autoBtn').onclick=()=>{store.auto=!store.auto;save();$('#autoBtn').setAttribute('aria-pressed',store.auto?'true':'false')};
 $('#parentBtn').onclick=renderParent;
