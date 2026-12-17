@@ -2,6 +2,9 @@
   "name": "bilsem-yolcusu",
   "version": "1.0.0",
   "private": true,
+  "scripts": {
+    "postinstall": "node scripts/ci-keystore.js"
+  },
   "dependencies": {
     "@capacitor-community/text-to-speech": "8.0.2",
     "@capacitor/android": "8.7.1",
